@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Future Financial Plan</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #F6F5F1; --surface: #FFFFFF; --surface2: #F0EEE9;
+    --border: rgba(0,0,0,0.08); --border2: rgba(0,0,0,0.14);
+    --text: #1A1916; --text2: #6B6860; --text3: #A09D96;
+    --blue: #2563EB; --blue-l: #EFF4FF; --blue-d: #1D4ED8;
+    --green: #16A34A; --green-l: #F0FDF4;
+    --amber: #D97706; --amber-l: #FFFBEB;
+    --red: #DC2626; --red-l: #FEF2F2;
+    --radius: 12px; --radius-sm: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141412; --surface: #1E1D1A; --surface2: #272520;
+      --border: rgba(255,255,255,0.08); --border2: rgba(255,255,255,0.14);
+      --text: #F2F0EB; --text2: #A09D96; --text3: #6B6860;
+      --blue-l: #1E2D4A; --green-l: #0F2A1A; --amber-l: #2A1F0A; --red-l: #2A1010;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; min-height: 100vh; }
+
+  header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 32px; position: sticky; top: 0; z-index: 100; }
+  .header-inner { max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; height: 58px; }
+  .logo { font-size: 15px; font-weight: 600; letter-spacing: -0.3px; }
+  .logo span { color: var(--blue); }
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+
+  /* Save indicator */
+  .save-badge { font-size: 11px; color: var(--text3); display: flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 20px; background: var(--surface2); border: 1px solid var(--border); transition: all .3s; }
+  .save-badge.saving { color: var(--amber); border-color: var(--amber); }
+  .save-badge.saved { color: var(--green); border-color: var(--green); }
+  .save-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 28px 32px; }
+  .page-title { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; margin-bottom: 4px; }
+  .page-sub { font-size: 13px; color: var(--text2); margin-bottom: 24px; }
+
+  .tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+  .tab { padding: 10px 18px; font-size: 13px; font-weight: 500; border: none; background: none; cursor: pointer; color: var(--text2); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color .15s; font-family: inherit; }
+  .tab:hover { color: var(--text); }
+  .tab.on { color: var(--blue); border-bottom-color: var(--blue); }
+
+  .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .metric-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; }
+  .metric-label { font-size: 11px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 6px; }
+  .metric-value { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; font-family: 'DM Mono', monospace; }
+  .metric-sub { font-size: 11px; color: var(--text3); margin-top: 3px; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .card-title { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 16px; }
+
+  .health-score { font-size: 48px; font-weight: 700; letter-spacing: -2px; font-family: 'DM Mono', monospace; line-height: 1; }
+  .health-label { font-size: 13px; color: var(--text2); margin-top: 2px; }
+  .hbar { height: 6px; border-radius: 3px; background: var(--surface2); overflow: hidden; margin: 12px 0; }
+  .hfill { height: 100%; border-radius: 3px; transition: width 0.5s cubic-bezier(.4,0,.2,1); }
+  .score-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .score-item { background: var(--surface2); border-radius: var(--radius-sm); padding: 10px 12px; }
+  .score-item-lbl { font-size: 10px; color: var(--text3); margin-bottom: 2px; }
+  .score-item-val { font-size: 16px; font-weight: 600; font-family: 'DM Mono', monospace; }
+
+  .goal-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .gcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; position: relative; overflow: hidden; transition: box-shadow .15s; }
+  .gcard:hover { box-shadow: var(--shadow); }
+  .gcard-bar { position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .gcard-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 8px; }
+  .gcard-ring-row { display: flex; align-items: center; gap: 10px; }
+  .gcard-pct { font-size: 20px; font-weight: 700; font-family: 'DM Mono', monospace; line-height: 1; }
+  .gcard-amounts { font-size: 10px; color: var(--text2); margin-top: 2px; }
+  .gcard-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+  .badge { display: inline-block; padding: 2px 7px; border-radius: 20px; font-size: 10px; font-weight: 600; }
+  .bs { background: var(--blue-l); color: var(--blue-d); }
+  .bm { background: var(--amber-l); color: var(--amber); }
+  .bl { background: var(--green-l); color: var(--green); }
+  .gcard-meta { font-size: 10px; color: var(--text3); }
+
+  .btn { padding: 7px 14px; font-size: 12px; font-weight: 500; border: 1px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); cursor: pointer; font-family: inherit; transition: background .15s; white-space: nowrap; }
+  .btn:hover { background: var(--surface2); }
+  .btn-primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .btn-primary:hover { background: var(--blue-d); }
+  .btn-danger { color: var(--red); border-color: var(--red); }
+  .btn-danger:hover { background: var(--red-l); }
+
+  .goals-table-wrap { overflow-x: auto; }
+  .goals-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .goals-table th { text-align: left; font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .goals-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .goals-table tr:last-child td { border-bottom: none; }
+  .goals-table tr:hover td { background: var(--surface2); }
+  .t-input { font-size: 12px; padding: 4px 7px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--blue); width: 100%; font-family: 'DM Mono', monospace; cursor: text; }
+  .t-input:hover { border-color: var(--border); }
+  .t-input:focus { outline: none; border-color: var(--blue); background: var(--surface); }
+  .t-name { color: var(--text); font-family: 'DM Sans', sans-serif; }
+  .t-select { font-size: 11px; padding: 3px 5px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface); color: var(--text); font-family: inherit; cursor: pointer; }
+  .del-btn { width: 22px; height: 22px; border: none; border-radius: 50%; background: none; color: var(--text3); cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; transition: background .15s; }
+  .del-btn:hover { background: var(--red-l); color: var(--red); }
+
+  .profile-grid { display: grid; grid-template-columns: 360px 1fr; gap: 16px; }
+  .profile-form { display: grid; gap: 12px; }
+  .form-label { font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+  .form-input { font-size: 13px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font-family: inherit; width: 100%; }
+  .form-input:focus { outline: none; border-color: var(--blue); }
+  .cf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  .empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px; text-align: center; }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.4; }
+  .empty-title { font-size: 15px; font-weight: 600; color: var(--text2); margin-bottom: 6px; }
+  .empty-sub { font-size: 12px; color: var(--text3); margin-bottom: 20px; }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--text); color: var(--bg); padding: 10px 20px; border-radius: 20px; font-size: 12px; font-weight: 500; z-index: 9999; transition: transform .3s cubic-bezier(.4,0,.2,1); pointer-events: none; white-space: nowrap; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Import hidden input */
+  #importInput { display: none; }
+
+  footer { text-align: center; padding: 24px; font-size: 11px; color: var(--text3); border-top: 1px solid var(--border); margin-top: 32px; }
+
+  @media (max-width: 900px) {
+    .metrics-grid { grid-template-columns: repeat(2,1fr); }
+    .grid-2 { grid-template-columns: 1fr; }
+    .profile-grid { grid-template-columns: 1fr; }
+    .container { padding: 20px 16px; }
+    header { padding: 0 16px; }
+  }
+  @media (max-width: 600px) {
+    .metrics-grid { grid-template-columns: 1fr 1fr; }
+    .header-actions { gap: 5px; }
+    .btn { padding: 6px 10px; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">future<span>plan</span></div>
+    <div class="header-actions">
+      <div class="save-badge" id="save-badge"><div class="save-dot"></div><span id="save-text">Saved</span></div>
+      <button class="btn" onclick="triggerImport()" title="Import a previously exported JSON plan">Import</button>
+      <button class="btn" onclick="exportJSON()" title="Export your plan as JSON to share or backup">Export</button>
+      <button class="btn btn-danger" onclick="clearAll()" title="Clear all data and start fresh">Clear all</button>
+      <button class="btn btn-primary" onclick="addGoal()">+ Add goal</button>
+    </div>
+  </div>
+</header>
+
+<input type="file" id="importInput" accept=".json" onchange="importJSON(event)">
+<div class="toast" id="toast"></div>
+
+<div class="container">
+  <div class="page-title" id="plan-title">My Future Financial Plan</div>
+  <div class="page-sub">Your data auto-saves in this browser &nbsp;·&nbsp; Export to share with others &nbsp;·&nbsp; Import to restore</div>
+
+  <div class="tabs">
+    <button class="tab on" onclick="showTab('dash',this)">Dashboard</button>
+    <button class="tab" onclick="showTab('goals',this)">Goals editor</button>
+    <button class="tab" onclick="showTab('profile',this)">Profile</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dash">
+    <div class="metrics-grid">
+      <div class="metric-card"><div class="metric-label">Total corpus needed</div><div class="metric-value" id="m1">₹0</div><div class="metric-sub">Future value, all goals</div></div>
+      <div class="metric-card"><div class="metric-label">Total saved today</div><div class="metric-value" id="m2">₹0</div><div class="metric-sub">Across all accounts</div></div>
+      <div class="metric-card"><div class="metric-label">Monthly SIP total</div><div class="metric-value" id="m3">₹0/mo</div><div class="metric-sub">Sum of all commitments</div></div>
+      <div class="metric-card"><div class="metric-label">Overall coverage</div><div class="metric-value" id="m4">0%</div><div class="metric-sub">Projected ÷ needed</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Financial health score</div>
+        <div class="health-score" id="hs-num" style="color:var(--text3)">0</div>
+        <div class="health-label" id="hs-lbl">Add goals to calculate</div>
+        <div class="hbar"><div class="hfill" id="hs-bar" style="width:0%"></div></div>
+        <div class="score-grid" id="hs-detail">
+          <div class="score-item"><div class="score-item-lbl">Coverage</div><div class="score-item-val">0<span style="font-size:11px;color:var(--text3)">/40</span></div></div>
+          <div class="score-item"><div class="score-item-lbl">Affordability</div><div class="score-item-val">0<span style="font-size:11px;color:var(--text3)">/30</span></div></div>
+          <div class="score-item"><div class="score-item-lbl">Diversification</div><div class="score-item-val">0<span style="font-size:11px;color:var(--text3)">/20</span></div></div>
+          <div class="score-item"><div class="score-item-lbl">Emergency fund</div><div class="score-item-val">0<span style="font-size:11px;color:var(--text3)">/10</span></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Goal allocation</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;font-size:11px" id="pie-leg"></div>
+        <div style="position:relative;height:170px" id="pie-wrap">
+          <div class="empty-state" style="padding:20px"><div class="empty-icon">🎯</div><div class="empty-title">No goals yet</div><div class="empty-sub">Add a goal to see allocation</div></div>
+        </div>
+        <canvas id="pieC" style="display:none;height:170px" role="img" aria-label="Doughnut chart of goal allocation"></canvas>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-title">Goal progress tracker</div>
+      <div class="goal-cards" id="gpt">
+        <div class="empty-state" style="grid-column:1/-1;padding:40px">
+          <div class="empty-icon">📋</div>
+          <div class="empty-title">No goals added yet</div>
+          <div class="empty-sub">Click "+ Add goal" to create your first financial goal</div>
+          <button class="btn btn-primary" onclick="addGoalAndSwitch()">+ Add your first goal</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Projected wealth vs goals needed</div>
+      <div style="display:flex;gap:20px;margin-bottom:10px;font-size:11px;color:var(--text2)">
+        <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:2px;background:var(--blue);display:inline-block;border-radius:1px"></span>Projected wealth</span>
+        <span style="display:flex;align-items:center;gap:5px"><span style="width:12px;height:0;border-top:2px dashed var(--red);display:inline-block"></span>Goals needed</span>
+      </div>
+      <div style="position:relative;height:220px" id="line-wrap">
+        <div class="empty-state" style="height:100%"><div class="empty-icon">📈</div><div class="empty-title">Chart will appear here</div><div class="empty-sub">Add goals to see your wealth projection</div></div>
+      </div>
+      <canvas id="lineC" style="display:none;height:220px" role="img" aria-label="Line chart showing projected wealth vs goals over time"></canvas>
+    </div>
+  </div>
+
+  <!-- GOALS EDITOR -->
+  <div id="goals" style="display:none">
+    <div class="card" id="goals-card">
+      <div id="goals-empty" class="empty-state">
+        <div class="empty-icon">🎯</div>
+        <div class="empty-title">No goals yet</div>
+        <div class="empty-sub">Add goals like retirement, education, travel, emergency fund, and more</div>
+        <button class="btn btn-primary" onclick="addGoal()">+ Add your first goal</button>
+      </div>
+      <div id="goals-table-wrap" class="goals-table-wrap" style="display:none">
+        <table class="goals-table">
+          <thead>
+            <tr><th>#</th><th>Goal name</th><th>Today's cost (₹)</th><th>Years</th><th>Saved (₹)</th><th>SIP/mo (₹)</th><th>Return %</th><th>Step-up %</th><th>Type</th><th></th></tr>
+          </thead>
+          <tbody id="glist"></tbody>
+        </table>
+      </div>
+    </div>
+    <div style="margin-top:10px;font-size:12px;color:var(--text2)" id="goals-hint" style="display:none">Blue monospace values are editable. All changes are auto-saved.</div>
+  </div>
+
+  <!-- PROFILE -->
+  <div id="profile" style="display:none">
+    <div class="profile-grid">
+      <div class="card">
+        <div class="card-title">Profile settings</div>
+        <div class="profile-form">
+          <div><div class="form-label">Plan name</div><input class="form-input" type="text" id="p-name" value="" placeholder="e.g. My Financial Plan" oninput="document.getElementById('plan-title').textContent=this.value||'My Future Financial Plan';saveData()"></div>
+          <div><div class="form-label">Monthly income ($)</div><input class="form-input" type="number" id="p-inc" value="" placeholder="e.g. 15000" oninput="renderAll()"></div>
+          <div><div class="form-label">Monthly expenses ($)</div><input class="form-input" type="number" id="p-exp" value="" placeholder="e.g. 8000" oninput="renderAll()"></div>
+          <div><div class="form-label">Current age</div><input class="form-input" type="number" id="p-age" value="" placeholder="e.g. 35" min="18" max="75" oninput="renderAll()"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Cash flow summary</div>
+        <div class="cf-grid" id="cf-stats">
+          <div class="score-item"><div class="score-item-lbl">Monthly surplus</div><div style="font-size:18px;font-weight:600;font-family:'DM Mono',monospace;color:var(--text3)">—</div></div>
+          <div class="score-item"><div class="score-item-lbl">SIP commitment</div><div style="font-size:18px;font-weight:600;font-family:'DM Mono',monospace;color:var(--text3)">—</div></div>
+          <div class="score-item"><div class="score-item-lbl">Free cash after SIPs</div><div style="font-size:18px;font-weight:600;font-family:'DM Mono',monospace;color:var(--text3)">—</div></div>
+          <div class="score-item"><div class="score-item-lbl">Savings rate</div><div style="font-size:18px;font-weight:600;font-family:'DM Mono',monospace;color:var(--text3)">—</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>futureplan &nbsp;·&nbsp; Data auto-saved in your browser &nbsp;·&nbsp; Export JSON to share &nbsp;·&nbsp; Import JSON to restore</footer>
+
+<script>
+const STORAGE_KEY = 'futureplan_v1';
+const PIE_COLORS = ['#2563EB','#16A34A','#D97706','#9333EA','#DC2626','#0891B2','#65A30D','#EA580C','#6366F1','#0D9488','#DB2777'];
+let goals = [];
+let pieChart = null, lineChart = null;
+let saveTimer = null;
+
+/* ── Storage ── */
+function saveData() {
+  const badge = document.getElementById('save-badge');
+  const saveText = document.getElementById('save-text');
+  badge.className = 'save-badge saving';
+  saveText.textContent = 'Saving…';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try {
+      const data = {
+        version: 1,
+        savedAt: new Date().toISOString(),
+        profile: {
+          name: document.getElementById('p-name').value,
+          income: document.getElementById('p-inc').value,
+          expenses: document.getElementById('p-exp').value,
+          age: document.getElementById('p-age').value
+        },
+        goals
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      badge.className = 'save-badge saved';
+      saveText.textContent = 'Saved';
+      setTimeout(() => { badge.className = 'save-badge'; saveText.textContent = 'Auto-saved'; }, 2000);
+    } catch(e) {
+      badge.className = 'save-badge';
+      saveText.textContent = 'Save failed';
+    }
+  }, 600);
+}
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    goals = data.goals || [];
+    if (data.profile) {
+      if (data.profile.name) {
+        document.getElementById('p-name').value = data.profile.name;
+        document.getElementById('plan-title').textContent = data.profile.name;
+      }
+      if (data.profile.income) document.getElementById('p-inc').value = data.profile.income;
+      if (data.profile.expenses) document.getElementById('p-exp').value = data.profile.expenses;
+      if (data.profile.age) document.getElementById('p-age').value = data.profile.age;
+    }
+    document.getElementById('save-text').textContent = 'Auto-saved';
+    showToast('✅ Plan loaded from this browser');
+  } catch(e) {
+    console.warn('Could not load saved data', e);
+  }
+}
+
+/* ── Export / Import ── */
+function exportJSON() {
+  const data = {
+    exportedAt: new Date().toISOString(),
+    appVersion: 1,
+    profile: {
+      name: document.getElementById('p-name').value,
+      income: document.getElementById('p-inc').value,
+      expenses: document.getElementById('p-exp').value,
+      age: document.getElementById('p-age').value
+    },
+    goals
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'future_plan_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  showToast('📦 Plan exported successfully');
+}
+
+function triggerImport() {
+  document.getElementById('importInput').click();
+}
+
+function importJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.goals || !Array.isArray(data.goals)) throw new Error('Invalid file');
+      goals = data.goals;
+      if (data.profile) {
+        if (data.profile.name) { document.getElementById('p-name').value = data.profile.name; document.getElementById('plan-title').textContent = data.profile.name; }
+        if (data.profile.income) document.getElementById('p-inc').value = data.profile.income;
+        if (data.profile.expenses) document.getElementById('p-exp').value = data.profile.expenses;
+        if (data.profile.age) document.getElementById('p-age').value = data.profile.age;
+      }
+      renderAll();
+      saveData();
+      showToast('✅ Plan imported — ' + goals.length + ' goals loaded');
+    } catch(err) {
+      showToast('❌ Invalid file — could not import');
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function clearAll() {
+  if (!confirm('Clear all goals and profile data? This cannot be undone.')) return;
+  goals = [];
+  document.getElementById('p-name').value = '';
+  document.getElementById('p-inc').value = '';
+  document.getElementById('p-exp').value = '';
+  document.getElementById('p-age').value = '';
+  document.getElementById('plan-title').textContent = 'My Future Financial Plan';
+  localStorage.removeItem(STORAGE_KEY);
+  renderAll();
+  showToast('🗑️ All data cleared');
+}
+
+/* ── Toast ── */
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+/* ── Calculations ── */
+function fv(pv, r, n) { return pv * Math.pow(1 + r / 100, n); }
+function sipFV(sip, r, n, su) {
+  if (r === 0) return sip * 12 * n;
+  let t = 0;
+  for (let y = 0; y < n; y++) {
+    let s = sip * Math.pow(1 + (su || 0) / 100, y);
+    for (let m = 0; m < 12; m++) t += s * Math.pow(1 + r / 1200, (n - y) * 12 - m);
+  }
+  return t;
+}
+function calc(g) {
+  const needed = fv(g.cost, 6, g.years);
+  const proj = fv(g.saved, g.ret, g.years) + sipFV(g.sip, g.ret, g.years, g.stepup);
+  return { needed, proj, pct: Math.min(100, Math.round(needed > 0 ? proj / needed * 100 : 0)) };
+}
+function fmt(v) {
+  if (v >= 10000000) return '₹' + (v / 10000000).toFixed(2) + 'Cr';
+  if (v >= 100000) return '₹' + (v / 100000).toFixed(1) + 'L';
+  return '₹' + Math.round(v).toLocaleString();
+}
+function fmtD(v) {
+  if (v >= 1000000) return '$' + (v / 1000000).toFixed(1) + 'M';
+  if (v >= 1000) return '$' + (v / 1000).toFixed(0) + 'K';
+  return '$' + Math.round(v);
+}
+function statusColor(p) { return p >= 80 ? '#16A34A' : p >= 50 ? '#D97706' : '#DC2626'; }
+function ring(pct, color) {
+  const r = 13, sz = 32, circ = 2 * Math.PI * r, dash = (pct / 100) * circ;
+  return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" style="flex-shrink:0">
+    <circle cx="16" cy="16" r="${r}" fill="none" stroke="#E5E7EB" stroke-width="2.5"/>
+    <circle cx="16" cy="16" r="${r}" fill="none" stroke="${color}" stroke-width="2.5"
+      stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}"
+      stroke-dashoffset="${(circ / 4).toFixed(1)}" stroke-linecap="round"
+      transform="rotate(-90 16 16)"/>
+  </svg>`;
+}
+
+/* ── Tab ── */
+function showTab(name, el) {
+  ['dash', 'goals', 'profile'].forEach(t => document.getElementById(t).style.display = 'none');
+  document.getElementById(name).style.display = '';
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+  el.classList.add('on');
+}
+
+/* ── Render functions ── */
+function renderMetrics() {
+  if (goals.length === 0) { document.getElementById('m1').textContent='₹0'; document.getElementById('m2').textContent='₹0'; document.getElementById('m3').textContent='₹0/mo'; document.getElementById('m4').textContent='0%'; return; }
+  let tn=0,ts=0,tsip=0,tp=0;
+  goals.forEach(g => { const c=calc(g); tn+=c.needed; ts+=g.saved; tsip+=g.sip; tp+=c.proj; });
+  document.getElementById('m1').textContent = fmt(tn);
+  document.getElementById('m2').textContent = fmt(ts);
+  document.getElementById('m3').textContent = fmt(tsip) + '/mo';
+  document.getElementById('m4').textContent = (tn > 0 ? Math.round(tp / tn * 100) : 0) + '%';
+}
+
+function renderHealth() {
+  if (goals.length === 0) { document.getElementById('hs-num').textContent='0'; document.getElementById('hs-num').style.color='var(--text3)'; document.getElementById('hs-lbl').textContent='Add goals to calculate'; document.getElementById('hs-bar').style.width='0%'; return; }
+  let tn=0,tp=0,tsip=0;
+  goals.forEach(g => { const c=calc(g); tn+=c.needed; tp+=c.proj; tsip+=g.sip; });
+  const inc = +(document.getElementById('p-inc').value) || 0;
+  const exp = +(document.getElementById('p-exp').value) || 0;
+  const surplus = inc - exp;
+  const s1 = Math.min(40, tn > 0 ? Math.round(tp / tn * 40) : 0);
+  const s2 = tsip === 0 ? 0 : tsip <= surplus ? 30 : Math.max(0, Math.round(surplus / tsip * 30));
+  const s3 = Math.min(20, new Set(goals.map(g => g.type)).size * 7);
+  const ef = goals.find(g => g.name.toLowerCase().includes('emergency'));
+  const s4 = ef && ef.saved >= ef.cost * 0.3 ? 10 : 5;
+  const total = Math.min(100, s1 + s2 + s3 + s4);
+  const color = total >= 80 ? '#16A34A' : total >= 60 ? '#2563EB' : total >= 40 ? '#D97706' : '#DC2626';
+  const lbl = total >= 80 ? 'Excellent' : total >= 60 ? 'Good' : total >= 40 ? 'Fair' : 'Needs attention';
+  document.getElementById('hs-num').textContent = total;
+  document.getElementById('hs-num').style.color = color;
+  document.getElementById('hs-lbl').textContent = lbl;
+  document.getElementById('hs-bar').style.width = total + '%';
+  document.getElementById('hs-bar').style.background = color;
+  document.getElementById('hs-detail').innerHTML =
+    `<div class="score-item"><div class="score-item-lbl">Coverage</div><div class="score-item-val">${s1}<span style="font-size:11px;color:var(--text3)">/40</span></div></div>
+     <div class="score-item"><div class="score-item-lbl">Affordability</div><div class="score-item-val">${s2}<span style="font-size:11px;color:var(--text3)">/30</span></div></div>
+     <div class="score-item"><div class="score-item-lbl">Diversification</div><div class="score-item-val">${s3}<span style="font-size:11px;color:var(--text3)">/20</span></div></div>
+     <div class="score-item"><div class="score-item-lbl">Emergency fund</div><div class="score-item-val">${s4}<span style="font-size:11px;color:var(--text3)">/10</span></div></div>`;
+}
+
+function renderGPT() {
+  const el = document.getElementById('gpt');
+  if (goals.length === 0) { el.innerHTML=`<div class="empty-state" style="grid-column:1/-1;padding:40px"><div class="empty-icon">📋</div><div class="empty-title">No goals added yet</div><div class="empty-sub">Click "+ Add goal" to create your first financial goal</div><button class="btn btn-primary" onclick="addGoalAndSwitch()">+ Add your first goal</button></div>`; return; }
+  el.innerHTML = goals.map((g) => {
+    const c = calc(g); const col = statusColor(c.pct);
+    const tb = g.type === 'Short' ? 'bs' : g.type === 'Long' ? 'bl' : 'bm';
+    return `<div class="gcard"><div class="gcard-bar" style="background:${col}"></div>
+      <div class="gcard-name" title="${g.name}">${g.name}</div>
+      <div class="gcard-ring-row">${ring(c.pct, col)}<div><div class="gcard-pct" style="color:${col}">${c.pct}%</div><div class="gcard-amounts">${fmt(c.proj)} / ${fmt(c.needed)}</div></div></div>
+      <div class="gcard-footer"><span class="badge ${tb}">${g.type}-term</span><span class="gcard-meta">${g.years}yr · ₹${(g.sip / 1000).toFixed(1)}K/mo</span></div>
+    </div>`;
+  }).join('');
+}
+
+function renderPie() {
+  const wrap = document.getElementById('pie-wrap'), canvas = document.getElementById('pieC');
+  if (goals.length === 0) { wrap.style.display=''; canvas.style.display='none'; wrap.innerHTML=`<div class="empty-state" style="padding:20px"><div class="empty-icon">🎯</div><div class="empty-title">No goals yet</div><div class="empty-sub">Add a goal to see allocation</div></div>`; if(pieChart){pieChart.destroy();pieChart=null;} document.getElementById('pie-leg').innerHTML=''; return; }
+  wrap.style.display = 'none'; canvas.style.display = 'block';
+  if (pieChart) pieChart.destroy();
+  pieChart = new Chart(canvas, {
+    type: 'doughnut',
+    data: { labels: goals.map(g => g.name), datasets: [{ data: goals.map(g => Math.round(calc(g).needed)), backgroundColor: PIE_COLORS.slice(0, goals.length), borderWidth: 2, borderColor: 'transparent' }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + fmt(ctx.raw) } } } }
+  });
+  document.getElementById('pie-leg').innerHTML = goals.map((g, i) =>
+    `<span style="display:flex;align-items:center;gap:3px;color:var(--text2);font-size:10px"><span style="width:8px;height:8px;border-radius:2px;background:${PIE_COLORS[i % PIE_COLORS.length]};flex-shrink:0;display:inline-block"></span>${g.name.substring(0, 15)}</span>`
+  ).join('');
+}
+
+function renderLine() {
+  const wrap = document.getElementById('line-wrap'), canvas = document.getElementById('lineC');
+  if (goals.length === 0) { wrap.style.display=''; canvas.style.display='none'; if(lineChart){lineChart.destroy();lineChart=null;} return; }
+  wrap.style.display = 'none'; canvas.style.display = 'block';
+  const maxY = Math.max(...goals.map(g => g.years), 10);
+  const yrs = Array.from({ length: maxY + 1 }, (_, i) => i);
+  const proj = yrs.map(y => goals.reduce((s, g) => { const yy=Math.min(y,g.years); return s+fv(g.saved,g.ret,yy)+sipFV(g.sip,g.ret,yy,g.stepup); }, 0));
+  const need = yrs.map(y => goals.reduce((s, g) => s + fv(g.cost, 6, Math.min(y, g.years)), 0));
+  if (lineChart) lineChart.destroy();
+  lineChart = new Chart(canvas, {
+    type: 'line',
+    data: { labels: yrs.map(y => 'Y' + y), datasets: [
+      { label: 'Projected', data: proj, borderColor: '#2563EB', backgroundColor: 'rgba(37,99,235,.07)', fill: true, tension: .35, pointRadius: 0, borderWidth: 2 },
+      { label: 'Needed', data: need, borderColor: '#DC2626', backgroundColor: 'transparent', fill: false, tension: .35, pointRadius: 0, borderWidth: 1.5, borderDash: [6, 4] }
+    ]},
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + fmt(ctx.raw) } } }, scales: { y: { ticks: { callback: v => fmt(v), font: { size: 10 }, maxTicksLimit: 5 }, grid: { color: 'rgba(0,0,0,0.04)' } }, x: { ticks: { font: { size: 10 }, maxTicksLimit: 12 }, grid: { display: false } } } }
+  });
+}
+
+function renderGoalsList() {
+  const empty = document.getElementById('goals-empty'), tw = document.getElementById('goals-table-wrap'), hint = document.getElementById('goals-hint');
+  if (goals.length === 0) { empty.style.display='flex'; tw.style.display='none'; if(hint) hint.style.display='none'; return; }
+  empty.style.display = 'none'; tw.style.display = 'block'; if (hint) hint.style.display = 'block';
+  document.getElementById('glist').innerHTML = goals.map((g, i) =>
+    `<tr>
+      <td style="color:var(--text3);font-size:11px">${i + 1}</td>
+      <td><input class="t-input t-name" type="text" value="${g.name}" onchange="goals[${i}].name=this.value;renderAll()"></td>
+      <td><input class="t-input" type="number" value="${g.cost}" onchange="goals[${i}].cost=+this.value;renderAll()"></td>
+      <td><input class="t-input" type="number" value="${g.years}" min="1" max="40" onchange="goals[${i}].years=+this.value;renderAll()"></td>
+      <td><input class="t-input" type="number" value="${g.saved}" onchange="goals[${i}].saved=+this.value;renderAll()"></td>
+      <td><input class="t-input" type="number" value="${g.sip}" onchange="goals[${i}].sip=+this.value;renderAll()"></td>
+      <td><input class="t-input" type="number" value="${g.ret}" min="0" max="30" onchange="goals[${i}].ret=+this.value;renderAll()"></td>
+      <td><input class="t-input" type="number" value="${g.stepup}" min="0" max="20" onchange="goals[${i}].stepup=+this.value;renderAll()"></td>
+      <td><select class="t-select" onchange="goals[${i}].type=this.value;renderAll()">
+        <option ${g.type==='Short'?'selected':''}>Short</option>
+        <option ${g.type==='Medium'?'selected':''}>Medium</option>
+        <option ${g.type==='Long'?'selected':''}>Long</option>
+      </select></td>
+      <td><button class="del-btn" onclick="goals.splice(${i},1);renderAll()">×</button></td>
+    </tr>`
+  ).join('');
+}
+
+function renderCashflow() {
+  const inc = +(document.getElementById('p-inc').value) || 0;
+  const exp = +(document.getElementById('p-exp').value) || 0;
+  const tsip = goals.reduce((s, g) => s + g.sip, 0);
+  if (!inc && !exp) { document.getElementById('cf-stats').innerHTML=`<div class="score-item"><div class="score-item-lbl">Monthly surplus</div><div style="font-size:18px;font-weight:600;font-family:'DM Mono',monospace;color:var(--text3)">—</div></div><div class="score-item"><div class="score-item-lbl">SIP commitment</div><div style="font-size:18px;font-weight:600;font-family:'DM Mono',monospace;color:var(--text3)">${tsip>0?fmtD(tsip):'—'}</div></div><div class="score-item"><div class="score-item-lbl">Free cash after SIPs</div><div style="font-size:18px;font-weight:600;font-family:'DM Mono',monospace;color:var(--text3)">—</div></div><div class="score-item"><div class="score-item-lbl">Savings rate</div><div style="font-size:18px;font-weight:600;font-family:'DM Mono',monospace;color:var(--text3)">—</div></div>`; return; }
+  const surplus = inc - exp, free = surplus - tsip;
+  const sipPct = inc > 0 ? Math.round(tsip / inc * 100) : 0;
+  const savRate = inc > 0 ? Math.round((inc - exp) / inc * 100) : 0;
+  document.getElementById('cf-stats').innerHTML =
+    `<div class="score-item"><div class="score-item-lbl">Monthly surplus</div><div style="font-size:18px;font-weight:600;font-family:'DM Mono',monospace">${fmtD(surplus)}</div></div>
+     <div class="score-item"><div class="score-item-lbl">SIP commitment</div><div style="font-size:18px;font-weight:600;font-family:'DM Mono',monospace">${fmtD(tsip)}</div><div style="font-size:10px;color:var(--text3)">${sipPct}% of income</div></div>
+     <div class="score-item"><div class="score-item-lbl">Free cash after SIPs</div><div style="font-size:18px;font-weight:600;font-family:'DM Mono',monospace;color:${free>=0?'#16A34A':'#DC2626'}">${fmtD(free)}</div></div>
+     <div class="score-item"><div class="score-item-lbl">Savings rate</div><div style="font-size:18px;font-weight:600;font-family:'DM Mono',monospace">${savRate}%</div></div>`;
+}
+
+function renderAll() {
+  renderMetrics(); renderHealth(); renderGPT(); renderPie(); renderLine(); renderGoalsList(); renderCashflow();
+  saveData();
+}
+
+function addGoal() {
+  goals.push({ id: Date.now(), name: 'New goal', cost: 0, years: 5, saved: 0, sip: 0, ret: 10, stepup: 0, type: 'Medium' });
+  showTab('goals', document.querySelectorAll('.tab')[1]);
+  renderAll();
+}
+
+function addGoalAndSwitch() {
+  addGoal();
+}
+
+/* ── Init ── */
+loadData();
+renderAll();
+</script>
+</body>
+</html>
